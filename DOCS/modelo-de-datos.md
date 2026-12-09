@@ -34,22 +34,22 @@ El proyecto parte de un front que ya existe y está publicado (una encuesta de 1
 
 ## 2. Diagrama del modelo
 
-`PK` = clave primaria (`_id`), `FK` = referencia a otra colección (ObjectId), `UK` = valor único (índice único).
+`PK` = clave primaria (`_id`), `FK` = referencia a otra colección (ObjectId), `UK` = valor único (índice único). El campo que guarda cada relación está marcado con `FK` en su tabla y detallado en la tabla **Relaciones**, debajo del diagrama.
 
 ```mermaid
 erDiagram
-    usuarios ||--o{ encuestas : "crea (creadaPor)"
-    encuestas ||--|{ secciones : "se divide en (encuesta)"
-    secciones ||--|{ preguntas : "agrupa (seccion)"
-    encuestas ||--o{ respuestas : "recibe (encuesta)"
-    preguntas }o--o{ respuestas : "se responde en (items.pregunta)"
-    preguntas |o--o{ preguntas : "condiciona (mostrarSi.pregunta)"
+    usuarios ||--o{ encuestas : "crea"
+    encuestas ||--|{ secciones : "tiene"
+    secciones ||--|{ preguntas : "agrupa"
+    encuestas ||--o{ respuestas : "recibe"
+    preguntas }o--o{ respuestas : "responde"
+    preguntas |o--o{ preguntas : "condiciona"
 
     usuarios {
         ObjectId _id PK
         String nombre "required"
         String email UK "required, lowercase"
-        String passwordHash "required, nunca la contraseña en texto plano"
+        String passwordHash "required, nunca texto plano"
         String rol "enum: admin | lector, default lector"
         Boolean activo "default true"
         Date ultimoAcceso
@@ -102,7 +102,7 @@ erDiagram
         Boolean consentimiento "required, debe ser true"
         String versionConsentimiento "required"
         String origen "whatsapp, mail, qr..."
-        Array items "embebido: pregunta FK, codigo, textoPregunta, valor"
+        Array items "embebido, ver detalle abajo"
         Date enviadaEn "default Date.now"
     }
 ```
