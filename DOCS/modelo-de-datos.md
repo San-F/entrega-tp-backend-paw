@@ -4,9 +4,9 @@ Trabajo Práctico Intermedio de Bases de Datos (Diseño de Esquema), Curso de Ba
 
 ## 1. Elección del dominio
 
-PAW es una plataforma de encuestas internas y anónimas para que una empresa le consulte a su personal si está de acuerdo con incorporar un perro o un gato a la oficina. La usan los empleados, que responden sin identificarse, y el equipo de RR.HH., que arma las preguntas y descarga los resultados desde un panel de administración.
+PAW es una plataforma de encuestas internas y anónimas para que una empresa le consulte a su personal si está de acuerdo con incorporar un perro o un gato a la oficina. La usan los empleados, que responden sin identificarse, el administrador de PAW, que arma las encuestas desde un panel, y el equipo de RR.HH., que entra a ese panel para ver y descargar los resultados.
 
-- Usuarios: `usuarios`, las personas que entran al panel. El campo `rol` puede ser `admin` (gestiona encuestas, preguntas y usuarios) o `lector` (solo ve los resultados).
+- Usuarios: `usuarios`, las personas que entran al panel. El campo `rol` puede ser `admin` (arma las encuestas y les da acceso a las personas de RR.HH.) o `lector` (la gente de RR.HH., que solo puede ver las respuestas y descargarlas).
 - Entidad principal: `preguntas`, que es lo que se gestiona desde el panel y lo que muestra la encuesta.
 - Entidad referenciada: `secciones`, que agrupan las preguntas por tema ("Tu posición", "Convivencia y espacios", etc.).
 
