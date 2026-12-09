@@ -1,7 +1,5 @@
 # PAW: modelo de datos
 
-Trabajo Práctico Intermedio de Bases de Datos (Diseño de Esquema), Curso de Backend Developer.
-
 ## 1. Elección del dominio
 
 PAW es una plataforma de encuestas internas y anónimas para que una empresa le consulte a su personal si está de acuerdo con incorporar un perro o un gato a la oficina. La usan los empleados, que responden sin identificarse, el administrador de PAW, que arma las encuestas desde un panel, y el equipo de RR.HH., que entra a ese panel para ver y descargar los resultados.
