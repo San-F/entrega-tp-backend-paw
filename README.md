@@ -1,3 +1,3 @@
 # PAW: encuesta para sumar un animal a la oficina
 
-PAW es una encuesta anónima de un emprendimiento que conecta refugios con empresas, para que el equipo de una oficina opine sobre incorporar un perro o un gato. Tiene un panel de administración para armar las encuestas y un acceso para RR.HH., que puede ver y descargar las respuestas.
+PAW conecta refugios de animales con empresas. Esta es su encuesta anónima para que una oficina opine sobre adoptar un perro o un gato, con un panel para armar encuestas y un acceso para que RRHH vea y descargue las respuestas.
