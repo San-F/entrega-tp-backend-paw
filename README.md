@@ -1,8 +1,7 @@
-# PAW: entrega del TP Intermedio
+# PAW: encuesta interna sobre sumar un animal a la oficina
 
-El documento con el modelo de datos está en [DOCS/modelo-de-datos.md](DOCS/modelo-de-datos.md).
+PAW es una encuesta anónima para que el equipo de una oficina opine sobre incorporar un perro o un gato. Tiene un panel de administración para armar las encuestas y un acceso para RR.HH., que puede ver y descargar las respuestas.
 
-Este modelo es el que voy a implementar con Mongoose y Express en el proyecto final:
+## Entregas
 
-- Repositorio del proyecto: https://github.com/San-F/encuesta-paw
-- Encuesta publicada (todavía sin backend): https://san-f.github.io/encuesta-paw/
+- Entrega intermedia, diseño del modelo de datos: [DOCS/modelo-de-datos.md](DOCS/modelo-de-datos.md)
