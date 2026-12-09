@@ -1,40 +1,20 @@
-# PAW · Modelo de datos
+# PAW: modelo de datos
 
-**Trabajo Práctico Intermedio — Bases de Datos: Diseño de Esquema**
-Curso de Backend Developer
-
-Base de datos: **MongoDB**. Implementación prevista: **Mongoose + Express** (a partir del Módulo 4).
-
----
+Trabajo Práctico Intermedio de Bases de Datos (Diseño de Esquema), Curso de Backend Developer.
 
 ## 1. Elección del dominio
 
-> **PAW es una plataforma de encuestas internas y anónimas con la que una empresa consulta a su personal si incorporar un animal (perro o gato) a la oficina. La usan los empleados, que responden sin identificarse, y el equipo de PAW o de RR.HH., que desde un panel de administración arma las preguntas y descarga los resultados.**
+PAW es una plataforma de encuestas internas y anónimas para que una empresa le consulte a su personal si está de acuerdo con incorporar un perro o un gato a la oficina. La usan los empleados, que responden sin identificarse, y el equipo de RR.HH., que arma las preguntas y descarga los resultados desde un panel de administración.
 
-El proyecto parte de un front que ya existe y está publicado (una encuesta de 11 preguntas, en 5 secciones). Hoy no guarda las respuestas. Este modelo es la base de la API que va a recibir esas respuestas y alimentar el panel de administración.
+- Usuarios: `usuarios`, las personas que entran al panel. El campo `rol` puede ser `admin` (gestiona encuestas, preguntas y usuarios) o `lector` (solo ve los resultados).
+- Entidad principal: `preguntas`, que es lo que se gestiona desde el panel y lo que muestra la encuesta.
+- Entidad referenciada: `secciones`, que agrupan las preguntas por tema ("Tu posición", "Convivencia y espacios", etc.).
 
-### Entidades obligatorias
-
-| Entidad pedida | En PAW | Colección |
-|---|---|---|
-| Usuarios (con roles) | Las personas que entran al panel. El campo `rol` distingue al `admin` (crea y edita encuestas, secciones, preguntas y usuarios) del `lector` (solo ve y descarga los resultados). | `usuarios` |
-| Entidad Principal | **La pregunta**: es lo que el panel gestiona (crear, editar, ordenar, activar) y lo que el front muestra. | `preguntas` |
-| Entidad Referenciada | **La sección**: agrupa preguntas ("Tu posición", "Convivencia y espacios"…). Cada pregunta guarda el `_id` de su sección. | `secciones` |
-
-### Colecciones adicionales
-
-| Colección | Para qué |
-|---|---|
-| `encuestas` | Cada consulta que se lanza (título, link público, estado, texto de consentimiento). Permite tener más de una encuesta. |
-| `respuestas` | Cada envío del formulario. Es anónima: **no** guarda ningún dato de quién respondió. |
-
-> Quien responde la encuesta **no es un usuario** del sistema: no tiene cuenta ni login, y la encuesta promete anonimato. Por eso `respuestas` no tiene ninguna referencia a `usuarios`.
-
----
+Además agregué `encuestas` (cada consulta que se lanza) y `respuestas` (cada formulario enviado). Quien responde no es un usuario del sistema, porque la encuesta es anónima.
 
 ## 2. Diagrama del modelo
 
-`PK` = clave primaria (`_id`), `FK` = referencia a otra colección (ObjectId), `UK` = valor único (índice único). El campo que guarda cada relación está marcado con `FK` en su tabla y detallado en la tabla **Relaciones**, debajo del diagrama.
+PK es la clave primaria, FK un campo que referencia a otra colección y UK un campo con valor único.
 
 ```mermaid
 erDiagram
@@ -107,24 +87,16 @@ erDiagram
     }
 ```
 
-### Relaciones
-
-| Relación | Cardinalidad | Dónde vive la referencia |
+| Relación | Cardinalidad | Campo que guarda la referencia |
 |---|---|---|
-| Sección → Preguntas (**obligatoria del TP**) | **1:N**: una sección agrupa muchas preguntas; cada pregunta pertenece a una sola sección | `preguntas.seccion` |
-| Encuesta → Secciones | 1:N | `secciones.encuesta` |
-| Encuesta → Respuestas | 1:N | `respuestas.encuesta` |
-| Usuario → Encuestas | 1:N: un admin crea muchas encuestas | `encuestas.creadaPor` |
-| Pregunta ↔ Respuestas | **N:M**: una respuesta contesta muchas preguntas y una pregunta se contesta en muchas respuestas | `respuestas.items[].pregunta` (array de referencias) |
-| Pregunta → Pregunta (condicional) | 1:N opcional: la P3 solo aparece según lo que se marcó en la P2 | `preguntas.mostrarSi.pregunta` |
+| Secciones y preguntas | 1:N | `preguntas.seccion` |
+| Encuestas y secciones | 1:N | `secciones.encuesta` |
+| Encuestas y respuestas | 1:N | `respuestas.encuesta` |
+| Usuarios y encuestas | 1:N | `encuestas.creadaPor` |
+| Preguntas y respuestas | N:M | `respuestas.items[].pregunta` (array de referencias) |
+| Preguntas entre sí | 1:N, opcional | `preguntas.mostrarSi.pregunta` (la P3 solo aparece según lo que se contestó en la P2) |
 
-En las relaciones 1:N la referencia está **del lado "muchos"**, igual que la clave foránea en SQL. Así ningún documento acumula una lista de IDs que crece sin límite.
-
-La relación N:M entre preguntas y respuestas se resuelve como vimos en la Clase 9: con un **array de referencias** dentro de la respuesta (`items`), sin tabla intermedia. Ese array tiene un tamaño acotado (como mucho, las 11 preguntas de la encuesta) y cada ítem guarda además el valor elegido, que es el dato propio de la relación (como la `nota` en la tabla `Inscripciones` de la Clase 6).
-
-> **Por qué `preguntas` no guarda también la encuesta:** la encuesta ya se obtiene a través de la sección (`pregunta → seccion → encuesta`). Guardarla dos veces permitiría que quede inconsistente (una pregunta en una sección de la encuesta A, pero marcada como de la encuesta B). Para mostrar la encuesta, el front pide primero sus secciones y después las preguntas de esas secciones, y las dos consultas usan índices.
-
-### Estructura de los campos embebidos
+Campos embebidos:
 
 ```text
 encuestas.consentimiento   { texto: String, version: String }
@@ -134,74 +106,30 @@ respuestas.items[]         { pregunta: ObjectId (ref preguntas), codigo: String,
                              textoPregunta: String, valor: [String] }
 ```
 
----
+## 3. Embeber o referenciar
 
-## 3. Justificación: embeber vs. referenciar
+Las secciones van en una colección aparte porque una sección agrupa varias preguntas. Si las embebiera, el nombre y la nota de la sección se repetirían en cada pregunta, y al corregirlos desde el panel habría que actualizar todas. Con la referencia se cambia en un solo lugar. Además las secciones se crean y se ordenan por separado de las preguntas, así que tienen vida propia. Como es una relación 1:N, el ObjectId va del lado de las preguntas (`preguntas.seccion`). Por lo mismo también referencié la encuesta en secciones y respuestas, y el usuario que crea cada encuesta.
 
-La regla que usamos es la de la Clase 9: **"embebé lo que se lee junto; referenciá lo que tiene vida propia"**.
+Lo que decidí embeber:
 
-### Por qué `secciones` es una colección aparte (referencia) y no va embebida en `preguntas`
+- Las opciones de cada pregunta, porque son pocas, no se usan en ninguna otra pregunta y siempre se leen junto con ella.
+- La regla `mostrarSi` y el consentimiento de la encuesta, porque son datos chicos que pertenecen a su documento.
+- Los ítems de cada respuesta, porque una respuesta se guarda una vez, no se edita y se lee entera.
 
-1. **Evita duplicar datos (normalización, Clase 6).** Una sección agrupa varias preguntas: "Tu situación personal" tiene 3. Si el nombre y la nota de la sección estuvieran copiados dentro de cada pregunta, el mismo texto quedaría repetido en 3 documentos.
-2. **Se actualiza en un solo lugar.** Si en el panel alguien corrige la nota de una sección o la cambia de orden, se modifica **un** documento. Con la sección embebida habría que actualizar todas sus preguntas, y si una queda sin actualizar la encuesta muestra dos versiones distintas de la misma sección (una *anomalía de actualización*).
-3. **Tiene vida propia.** El panel lista, crea, renombra y reordena secciones por separado de las preguntas. También puede existir una sección todavía vacía mientras se arma la encuesta.
-4. **Es una relación 1:N.** El ObjectId va en el lado "muchos" (`preguntas.seccion`) y con `ref: "Seccion"` Mongoose puede traer los datos de la sección con `populate` cuando hagan falta.
-
-Por las mismas razones también se referencian:
-
-- **`secciones.encuesta`, `respuestas.encuesta`**: una encuesta tiene muchas secciones y muchas respuestas. Las respuestas pueden ser cientos, así que meterlas dentro de la encuesta haría crecer ese documento sin control.
-- **`encuestas.creadaPor`**: el usuario es otra entidad con vida propia (cambia su nombre, se da de baja), así que no se copian sus datos.
-
-### Qué decidimos embeber y por qué
-
-| Dato embebido | Por qué se embebe |
-|---|---|
-| `preguntas.opciones` | Las opciones pertenecen a esa pregunta y a ninguna otra, son pocas (de 3 a 7) y **siempre** se leen junto con la pregunta para mostrarla. |
-| `preguntas.mostrarSi` | Es la regla de cuándo se muestra la pregunta: un dato chico y propio. Adentro **sí** guarda una referencia (`pregunta: ObjectId`), porque la pregunta de la que depende es otro documento. Como guarda los textos de las opciones, si el admin renombra una opción de la pregunta de origen, el panel tiene que actualizar también esta regla. |
-| `encuestas.consentimiento` | Es un texto propio de cada encuesta, con su versión, y se lee siempre junto con la encuesta. |
-| `respuestas.items` | Cada respuesta es un envío completo: se guarda una sola vez, nunca se edita y se lee entera (para mostrarla o exportarla a Excel). No tiene sentido separar cada ítem en otra colección. |
-
-### El caso especial: copiar el texto de la pregunta dentro de la respuesta
-
-Cada ítem de una respuesta guarda **las dos cosas**: la referencia (`pregunta: ObjectId`) y una **copia** del texto (`textoPregunta`), además de los valores elegidos como texto.
-
-- **El problema:** el panel permite editar preguntas. Si en marzo se cambia "¿Qué animal te parece más adecuado?" por otra redacción, las respuestas de febrero quedarían mostrando una pregunta que esas personas nunca leyeron.
-- **La solución:** la copia es una "foto" de cómo era la pregunta **en el momento de responder**, igual que un pedido guarda el precio con el que se compró aunque después el producto cambie de precio. La referencia se mantiene para agrupar y contar todas las respuestas de una misma pregunta.
-- **Es la misma idea que ya usaba el front:** guarda la versión del texto de consentimiento (`versionConsentimiento: "v2 - 2026-10"`) para saber qué aceptó cada persona.
-
-Esta duplicación es intencional. No es un error de normalización, porque esos datos **no deben** cambiar cuando cambia el original.
-
----
+Cada ítem de una respuesta guarda también una copia del texto de la pregunta (`textoPregunta`). Lo hice a propósito: si después se edita una pregunta desde el panel, las respuestas viejas siguen mostrando la pregunta tal como la leyó quien respondió.
 
 ## 4. Índices propuestos
 
-| Colección | Índice | Para qué sirve |
-|---|---|---|
-| `usuarios` | `{ email: 1 }` **único** | No permitir dos cuentas con el mismo email, y buscar rápido al usuario cuando inicia sesión. (Con `unique: true` en Mongoose; si se repite, MongoDB devuelve el error 11000.) |
-| `encuestas` | `{ slug: 1 }` **único** | El slug es la parte del link (`/encuesta/mascota-oficina-2026`): no puede haber dos encuestas con la misma dirección, y el front busca la encuesta por ese campo cada vez que alguien abre el link. |
-| `secciones` | `{ encuesta: 1, orden: 1 }` | Traer las secciones de una encuesta ya ordenadas en una sola consulta. |
-| `preguntas` | `{ seccion: 1, orden: 1 }` | Es el índice del campo de referencia: acelera traer las preguntas de cada sección (el filtro "por categoría" de este dominio), ya ordenadas. |
-| `respuestas` | `{ codigo: 1 }` **único** | El front reintenta solo el envío si falla la conexión. Con este índice, si la misma respuesta llega dos veces, la base rechaza el duplicado. |
-| `respuestas` | `{ encuesta: 1, enviadaEn: -1 }` | La consulta principal del panel: "las respuestas de esta encuesta, de la más nueva a la más vieja, entre tal y tal fecha" (para listar y descargar el Excel). |
-| `respuestas` | `{ "items.pregunta": 1 }` | Contar y agrupar todas las respuestas de una pregunta para los resultados del panel (por ejemplo, cuántos eligieron "Un perro"). |
-
-No se indexan campos que casi nunca se usan como filtro (como `nota` o `ayuda`): cada índice ocupa espacio y hace un poco más lenta cada escritura.
-
----
+- `usuarios.email` (único): para no permitir dos cuentas con el mismo email.
+- `encuestas.slug` (único): es la parte del link de la encuesta, así que no puede repetirse.
+- `secciones { encuesta, orden }`: para traer las secciones de una encuesta ya ordenadas.
+- `preguntas { seccion, orden }`: índice en el campo de referencia, para traer rápido las preguntas de cada sección.
+- `respuestas.codigo` (único): la encuesta reintenta el envío si falla la conexión, y así se evita guardar la misma respuesta dos veces.
+- `respuestas { encuesta, enviadaEn }`: para listar en el panel las respuestas de una encuesta por fecha y descargarlas.
 
 ## 5. Documentos de ejemplo
 
-Los documentos están en **MongoDB Extended JSON** (`$oid` para ObjectId y `$date` para fechas), el formato que acepta MongoDB Compass para importar. Los `_id` siguen un patrón para que se lea fácil a qué colección pertenecen:
-
-| Colección | Prefijo de `_id` |
-|---|---|
-| usuarios | `665000000000000000000a0…` |
-| encuestas | `665000000000000000000b0…` |
-| secciones | `665000000000000000000c0…` |
-| preguntas | `665000000000000000000d0…` |
-| respuestas | `665000000000000000000e0…` |
-
-> La encuesta real tiene 11 preguntas. Para no extender el documento se muestran 5 (P1, P2, P3, P7 y P9), y las respuestas de ejemplo contestan solo esas.
+Están en Extended JSON (`$oid` y `$date`), el formato que acepta Compass para importar. La encuesta tiene 11 preguntas, pero acá puse 5 de ejemplo.
 
 ### `usuarios`
 
@@ -500,16 +428,3 @@ Los documentos están en **MongoDB Extended JSON** (`$oid` para ObjectId y `$dat
   }
 ]
 ```
-
-### Cómo verificar la consistencia de las referencias
-
-| Referencia | Apunta a | ¿Existe? |
-|---|---|---|
-| `encuestas.creadaPor` = `…a01` | Admin PAW | ✔ |
-| `secciones[*].encuesta` = `…b01` | "¿Sumamos un animal a la oficina?" | ✔ |
-| `preguntas.seccion` = `…c01`, `…c02`, `…c04` | Tu situación personal, Tu posición, El cuidado | ✔ |
-| `preguntas[P3].mostrarSi.pregunta` = `…d02` | P2 (condición de salud) | ✔ |
-| `respuestas[*].encuesta` = `…b01` | la encuesta activa | ✔ |
-| `respuestas[*].items[*].pregunta` = `…d01` a `…d05` | P1, P2, P3, P7, P9 | ✔ |
-
-Cada `valor` coincide con una de las `opciones` de su pregunta (salvo en P3, que es abierta). La P3 aparece solo en la respuesta `…e02`, que es la única que marcó una condición de salud en la P2, tal como indica su `mostrarSi`.
