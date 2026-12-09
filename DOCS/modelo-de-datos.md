@@ -17,7 +17,7 @@ El proyecto parte de un front que ya existe y está publicado (una encuesta de 1
 
 | Entidad pedida | En PAW | Colección |
 |---|---|---|
-| Usuarios (con roles) | Las personas que entran al panel. Rol `admin` o `lector`. | `usuarios` |
+| Usuarios (con roles) | Las personas que entran al panel. El campo `rol` distingue al `admin` (crea y edita encuestas, secciones, preguntas y usuarios) del `lector` (solo ve y descarga los resultados). | `usuarios` |
 | Entidad Principal | **La pregunta**: es lo que el panel gestiona (crear, editar, ordenar, activar) y lo que el front muestra. | `preguntas` |
 | Entidad Referenciada | **La sección**: agrupa preguntas ("Tu posición", "Convivencia y espacios"…). Cada pregunta guarda el `_id` de su sección. | `secciones` |
 
@@ -42,7 +42,7 @@ erDiagram
     encuestas ||--|{ secciones : "se divide en (encuesta)"
     secciones ||--|{ preguntas : "agrupa (seccion)"
     encuestas ||--o{ respuestas : "recibe (encuesta)"
-    preguntas ||--o{ respuestas : "se responde en (items.pregunta)"
+    preguntas }o--o{ respuestas : "se responde en (items.pregunta)"
     preguntas |o--o{ preguntas : "condiciona (mostrarSi.pregunta)"
 
     usuarios {
@@ -115,10 +115,14 @@ erDiagram
 | Encuesta → Secciones | 1:N | `secciones.encuesta` |
 | Encuesta → Respuestas | 1:N | `respuestas.encuesta` |
 | Usuario → Encuestas | 1:N: un admin crea muchas encuestas | `encuestas.creadaPor` |
-| Pregunta → Respuestas | 1:N: cada respuesta guarda una entrada por pregunta contestada | `respuestas.items[].pregunta` |
+| Pregunta ↔ Respuestas | **N:M**: una respuesta contesta muchas preguntas y una pregunta se contesta en muchas respuestas | `respuestas.items[].pregunta` (array de referencias) |
 | Pregunta → Pregunta (condicional) | 1:N opcional: la P3 solo aparece según lo que se marcó en la P2 | `preguntas.mostrarSi.pregunta` |
 
-En todos los casos la referencia está **del lado "muchos"**, igual que la clave foránea en SQL. Así ningún documento acumula una lista de IDs que crece sin límite.
+En las relaciones 1:N la referencia está **del lado "muchos"**, igual que la clave foránea en SQL. Así ningún documento acumula una lista de IDs que crece sin límite.
+
+La relación N:M entre preguntas y respuestas se resuelve como vimos en la Clase 9: con un **array de referencias** dentro de la respuesta (`items`), sin tabla intermedia. Ese array tiene un tamaño acotado (como mucho, las 11 preguntas de la encuesta) y cada ítem guarda además el valor elegido, que es el dato propio de la relación (como la `nota` en la tabla `Inscripciones` de la Clase 6).
+
+> **Por qué `preguntas` no guarda también la encuesta:** la encuesta ya se obtiene a través de la sección (`pregunta → seccion → encuesta`). Guardarla dos veces permitiría que quede inconsistente (una pregunta en una sección de la encuesta A, pero marcada como de la encuesta B). Para mostrar la encuesta, el front pide primero sus secciones y después las preguntas de esas secciones, y las dos consultas usan índices.
 
 ### Estructura de los campos embebidos
 
@@ -153,7 +157,7 @@ Por las mismas razones también se referencian:
 | Dato embebido | Por qué se embebe |
 |---|---|
 | `preguntas.opciones` | Las opciones pertenecen a esa pregunta y a ninguna otra, son pocas (de 3 a 7) y **siempre** se leen junto con la pregunta para mostrarla. |
-| `preguntas.mostrarSi` | Es la regla de cuándo se muestra la pregunta: un dato chico y propio. Adentro **sí** guarda una referencia (`pregunta: ObjectId`), porque la pregunta de la que depende es otro documento. |
+| `preguntas.mostrarSi` | Es la regla de cuándo se muestra la pregunta: un dato chico y propio. Adentro **sí** guarda una referencia (`pregunta: ObjectId`), porque la pregunta de la que depende es otro documento. Como guarda los textos de las opciones, si el admin renombra una opción de la pregunta de origen, el panel tiene que actualizar también esta regla. |
 | `encuestas.consentimiento` | Es un texto propio de cada encuesta, con su versión, y se lee siempre junto con la encuesta. |
 | `respuestas.items` | Cada respuesta es un envío completo: se guarda una sola vez, nunca se edita y se lee entera (para mostrarla o exportarla a Excel). No tiene sentido separar cada ítem en otra colección. |
 
